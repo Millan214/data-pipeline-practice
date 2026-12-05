@@ -1,0 +1,7 @@
+{
+  "python.analysis.extraPaths": [".", "3. Bronze silver gold"],
+  "files.exclude": {
+    "**/__init__.py": true,
+    "**/__pycache__": true
+  }
+}

@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warn Drop Fail Schematic</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --grid: rgba(60, 40, 10, .055); --panel: #ffffff; --ink: #18191b; --muted: #5c6168;
+    --wire: #8b8f95; --hair: #dedad0;
+    --bronze: #a55b1f; --bronze-soft: #f4e4d2;
+    --fail: #b3261e; --fail-soft: #fbe6e3;
+    --route: #8d5b00; --route-soft: #fdf0d5;
+    --pass: #1d7448; --pass-soft: #e3f3ea;
+    --code: #f0ece3; --gap: 28px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101113; --grid: rgba(255, 255, 255, .035); --panel: #191a1d; --ink: #edece9; --muted: #a0a4aa;
+      --wire: #70747a; --hair: #2c2e32;
+      --bronze: #e6a068; --bronze-soft: #2d2117;
+      --fail: #ff8d83; --fail-soft: #321a18;
+      --route: #f1c46e; --route-soft: #2d2410;
+      --pass: #70d6a1; --pass-soft: #14291e;
+      --code: #25272b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101113; --grid: rgba(255, 255, 255, .035); --panel: #191a1d; --ink: #edece9; --muted: #a0a4aa;
+    --wire: #70747a; --hair: #2c2e32;
+    --bronze: #e6a068; --bronze-soft: #2d2117;
+    --fail: #ff8d83; --fail-soft: #321a18;
+    --route: #f1c46e; --route-soft: #2d2410;
+    --pass: #70d6a1; --pass-soft: #14291e;
+    --code: #25272b;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); background-color: var(--bg);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 44px 16px 64px; }
+  .mono, code, .kicker, .lane, .exit b, .chip, .tree, .verdict, th {
+    font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  }
+  code { font-size: .86em; background: var(--code); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+  .title { text-align: center; margin-bottom: 30px; }
+  .title .kicker { color: var(--bronze); }
+  h1 { margin: 6px 0 8px; font-size: 2.2rem; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+  .title p { margin: 0 auto; max-width: 58ch; color: var(--muted); text-wrap: pretty; }
+  .kicker { font-size: .7rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+  .wire { width: 2px; height: 24px; margin: 0 auto; background: var(--wire); position: relative; flex: none; }
+  .wire.arrow::after {
+    content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    border: 6px solid transparent; border-top: 9px solid var(--wire); border-bottom: 0;
+  }
+
+  .node { background: var(--panel); border: 1.5px solid var(--hair); border-radius: 14px; overflow: hidden; }
+  .node .body { padding: 14px 16px; }
+  .head { display: flex; gap: 12px; align-items: center; }
+  .ico { width: 40px; height: 40px; flex: none; border-radius: 11px; display: grid; place-items: center;
+         background: var(--bronze-soft); color: var(--bronze); }
+  h2 { margin: 1px 0 0; font-size: 1.05rem; line-height: 1.25; }
+  .spec { margin: 10px 0 0; font-size: .86rem; }
+  .spec code { display: inline-block; margin: 2px 2px 2px 0; }
+  .learned { margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed var(--hair); font-size: .86rem; color: var(--muted); }
+  .learned b { color: var(--ink); font-weight: 650; }
+
+  .node.source { max-width: 480px; margin: 0 auto; border-color: var(--bronze); background: var(--bronze-soft); text-align: center; }
+  .node.source .head { justify-content: center; }
+  .node.source .ico { background: var(--panel); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+  .chip { font-size: .74rem; border: 1px solid var(--bronze); color: var(--bronze); border-radius: 999px; padding: 1px 10px; background: var(--panel); }
+
+  .node.gate { border-color: var(--bronze); border-width: 2px; }
+  .node.wide { max-width: 640px; margin: 0 auto; }
+  .node.next { border-style: dashed; border-color: var(--wire); background: transparent; }
+  .node.next .ico { background: transparent; border: 1.5px dashed var(--wire); color: var(--muted); }
+  .node.next h2 { color: var(--muted); }
+
+  .exits { display: grid; grid-template-columns: 1.7fr 1fr; border-top: 2px solid var(--bronze); }
+  .exit { padding: 10px 14px; font-size: .84rem; display: flex; gap: 8px; align-items: baseline; }
+  .exit b { font-size: .72rem; letter-spacing: .08em; flex: none; }
+  .exit.fail  { background: var(--fail-soft); }  .exit.fail b  { color: var(--fail); }
+  .exit.route { background: var(--route-soft); } .exit.route b { color: var(--route); }
+  .exit.pass  { background: var(--pass-soft); }  .exit.pass b  { color: var(--pass); }
+
+  .tbl-wrap { overflow-x: auto; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  th { text-align: left; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1.5px solid var(--hair); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.q { color: var(--muted); }
+  .g { color: var(--pass); } .r { color: var(--route); } .x { color: var(--fail); }
+
+  .section-title { text-align: center; margin: 40px 0 6px; }
+  .section-title h2 { font-size: 1.35rem; }
+  .section-title p { margin: 4px auto 0; max-width: 60ch; color: var(--muted); font-size: .9rem; text-wrap: pretty; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+  .modes.three { grid-template-columns: repeat(3, 1fr); }
+  .mode { background: var(--panel); border: 1.5px solid var(--hair); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .mode .body { padding: 14px 16px; flex: 1; }
+  .mode h3 { margin: 4px 0 0; font-size: .98rem; }
+  .mode .call { margin: 8px 0 0; font-size: .8rem; }
+  .tree { margin: 10px 0 0; padding: 10px 12px; background: var(--code); border-radius: 8px; font-size: .76rem; line-height: 1.6; white-space: pre; overflow-x: auto; }
+  .tree .gone { color: var(--fail); text-decoration: line-through; }
+  .tree .dup  { color: var(--route); }
+  .tree .ok   { color: var(--pass); }
+  .verdict { padding: 9px 14px; font-size: .78rem; display: flex; gap: 8px; align-items: baseline; border-top: 2px solid; }
+  .verdict b { font-size: .7rem; letter-spacing: .08em; flex: none; }
+  .verdict.fail  { background: var(--fail-soft);  border-color: var(--fail); }  .verdict.fail b  { color: var(--fail); }
+  .verdict.route { background: var(--route-soft); border-color: var(--route); } .verdict.route b { color: var(--route); }
+  .verdict.pass  { background: var(--pass-soft);  border-color: var(--pass); }  .verdict.pass b  { color: var(--pass); }
+  .mode.pass { border-color: var(--pass); border-width: 2px; }
+  .tag { font-size: .66rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--hair); border-radius: 999px; padding: 0 8px; margin-left: 6px; vertical-align: middle; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 10px; justify-content: center; margin-top: 34px; font-size: .84rem; }
+  .legend span { border-radius: 999px; padding: 4px 14px; }
+  .legend .f { background: var(--fail-soft); color: var(--fail); }
+  .legend .r { background: var(--route-soft); color: var(--route); }
+  .legend .p { background: var(--pass-soft); color: var(--pass); }
+
+  @media (max-width: 720px) {
+    h1 { font-size: 1.75rem; }
+    .modes, .modes.three { grid-template-columns: 1fr; }
+    .exits { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <div class="title">
+    <div class="kicker">Section 3 · f3_4 · e3_4.py</div>
+    <h1>Warn / Drop / Fail schematic</h1>
+    <p>Every defect gets exactly one action: keep the row with a flag, quarantine the row, or fail the whole batch. "Drop silently" is never one of them. Some defects need two actions at once: one for the row and one for the batch.</p>
+  </div>
+
+  <!-- B3 TABLE -->
+  <article class="node wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg></span>
+        <div><div class="kicker">Playbook B3 · support: moderate (synthesis)</div><h2>One action per defect, and the decisions already made</h2></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Action</th><th>Playbook says</th><th>Our decisions</th></tr></thead>
+          <tbody>
+            <tr><td><b class="g">Warn</b></td><td class="q">Optional null: keep the row, count it</td><td class="q"><code>Cabin = null</code> + <code>cabin_status</code> (11-17), optional columns (11-21)</td></tr>
+            <tr><td><b class="r">Quarantine</b></td><td class="q">Row fails parsing or a business rule</td><td class="q"><code>"27.0"</code> in an INT (10-29), corrupt record (11-15), required null like <code>Age</code> (11-21), <b>every row of a duplicate key</b> (today)</td></tr>
+            <tr><td><b class="x">Fail batch</b></td><td class="q">Duplicate keys, schema break, row count collapse, quarantine rate above threshold</td><td class="q">Schema drift (11-15), corrupt share above threshold (11-15), <b>duplicate rate &gt; 1%</b> (today)</td></tr>
+            <tr><td><b class="x">Never</b></td><td class="q">Any defect, silently discarded</td><td class="q"><code>DROPMALFORMED</code>, <code>dropna()</code> on every column</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="learned"><b>Learned:</b> the action depends on <b>who the defect belongs to</b>. A bad <code>Age</code> is a problem with one row. A duplicate key is often a symptom of something upstream (an export restarted, a join that fanned out), so the batch has to be judged as a whole. Thresholds are agreed with stakeholders, not picked by the engineer.</p>
+    </div>
+  </article>
+
+  <div class="section-title">
+    <div class="kicker">Today's defect</div>
+    <h2>Two rows, one <code>PassengerId</code></h2>
+    <p>Each row parses and passes every rule on its own. The defect only exists between them.</p>
+  </div>
+
+  <div class="modes three">
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Option 1</div>
+        <h3>Keep both with a flag</h3>
+        <div class="tree">0013_01 Ana  <span class="dup">dup_flag</span>
+0013_01 Ana  <span class="dup">dup_flag</span>
+→ every join and count
+  downstream doubles</div>
+      </div>
+      <div class="verdict fail"><b>NO</b><span>"one of the worst data inconsistencies"</span></div>
+    </article>
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Option 2</div>
+        <h3>Keep one, quarantine the other</h3>
+        <div class="tree">0013_01 Ana  <span class="ok">good</span>
+0013_01 Ana  <span class="dup">quarantine</span>
+→ which one is right?
+  no rule says</div>
+      </div>
+      <div class="verdict fail"><b>NO</b><span>Picking a winner is guessing. Same rule as <code>"27.0"</code>: never guess.</span></div>
+    </article>
+    <article class="mode pass">
+      <div class="body">
+        <div class="kicker">Option 3 · chosen</div>
+        <h3>Quarantine both</h3>
+        <div class="tree">0013_01 Ana  <span class="dup">quarantine</span>
+0013_01 Ana  <span class="dup">quarantine</span>
+reason: duplicate_key
+→ data owner decides</div>
+      </div>
+      <div class="verdict pass"><b>YES</b><span>Evidence kept, nothing guessed.</span></div>
+    </article>
+  </div>
+
+  <!-- THE TRAP -->
+  <article class="node wide" style="margin-top: 18px; border-color: var(--fail); border-width: 2px;">
+    <div class="body">
+      <div class="head">
+        <span class="ico" style="background: var(--fail-soft); color: var(--fail);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v5M12 16h.01" stroke-width="2.2"/></svg></span>
+        <div><div class="kicker">The trap · row rule alone</div><h2>The export restarts and the file arrives twice</h2></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Check</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td>Good</td><td class="q">empty: every <code>PassengerId</code> appears twice</td></tr>
+            <tr><td>Quarantine</td><td class="q">8,554 rows, all <code>duplicate_key</code></td></tr>
+            <tr><td>Count invariant</td><td class="q"><b class="g">holds</b>: 8554 = 0 + 8554</td></tr>
+            <tr><td>Run</td><td class="q"><b class="g">green</b></td></tr>
+            <tr><td>Power BI next morning</td><td class="q"><b class="x">an empty table</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="learned"><b>Learned:</b> the invariant proves no row was <b>lost</b>. It says nothing about whether the batch is <b>trustworthy</b>. Each row only knows about itself, so a row rule can't see a pattern. That takes a batch check.</p>
+    </div>
+  </article>
+
+  <!-- PIPELINE -->
+  <div class="section-title">
+    <div class="kicker">e3_4.py · two layers</div>
+    <h2>Route the rows, then judge the batch</h2>
+  </div>
+
+  <article class="node source">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg></span>
+        <div style="text-align:left">
+          <div class="kicker">Input · real CSV, all strings · <code>read_csv</code></div>
+          <h2>4,277 rows, then two fault-injected batches</h2>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip">A: file + raw_csv.first() → 4,278</span>
+        <span class="chip">B: raw_csv.unionByName(raw_csv) → 8,554</span>
+      </div>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <article class="node gate wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M9 10h6M9 14h6"/></svg></span>
+        <div><div class="kicker">Row level · split_duplicates (pure)</div><h2>How many rows share this key?</h2></div>
+      </div>
+      <p class="spec"><code>key_count = F.count(F.lit(1)).over(Window.partitionBy(*id_cols))</code><br>
+      <code>F.when(key_count == 1, "good").when(key_count &gt; 1, "quarantine")</code>, <b>no</b> <code>otherwise()</code></p>
+      <p class="learned"><b>Learned:</b> leaving out <code>otherwise()</code> was deliberate. A row that matches no rule ends up <code>null</code> and raises instead of disappearing, so the check <b>can</b> fail (the f3_3 lesson, applied without a prompt). One <code>groupBy("_route").count()</code> gives every count in one job instead of three <code>count()</code> actions. The reason is a constant, <code>DUPLICATE_KEY</code>, not free text.</p>
+    </div>
+    <div class="exits">
+      <div class="exit route"><b>&gt; 1</b><span>Quarantine all rows of the key, <code>duplicate_key</code></span></div>
+      <div class="exit pass"><b>= 1</b><span>good ↓</span></div>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <article class="node gate wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <div><div class="kicker">Batch level · halt_if_duplicates_rate</div><h2>Is the duplicate rate above 1%?</h2></div>
+      </div>
+      <p class="spec">rate = rows routed to quarantine as <code>duplicate_key</code> / total rows in the batch</p>
+      <p class="learned"><b>Learned:</b> the alert has to carry the numbers. Case B first raised with only <code>(100.0%) … exceeds threshold (1%)</code>, because the counts were printed <b>after</b> the raise. A <code>print</code> ends up in driver logs nobody opens at 1 AM. The exception text is what the alert email shows.</p>
+    </div>
+    <div class="exits">
+      <div class="exit fail"><b>YES</b><span>Raise with counts before anything is published.</span></div>
+      <div class="exit pass"><b>NO</b><span>return <code>(good, quarantined)</code></span></div>
+    </div>
+  </article>
+
+  <!-- PROOF -->
+  <div class="section-title">
+    <div class="kicker">Proof · 2026-11-21 · ran in the container, about 20 s</div>
+    <h2>One batch passes, one batch stops</h2>
+  </div>
+
+  <div class="modes">
+    <article class="mode pass">
+      <div class="body">
+        <div class="kicker">Case A <span class="tag">ran</span></div>
+        <h3>One copied row</h3>
+        <div class="tree">rows_in      4278
+good         <span class="ok">4276</span>
+quarantined  <span class="dup">2</span>
+rate         0.047%</div>
+      </div>
+      <div class="verdict pass"><b>PASS</b><span>A stray pair is quarantined. 4,276 good rows go on.</span></div>
+    </article>
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Case B <span class="tag">ran</span></div>
+        <h3>File sent twice</h3>
+        <div class="tree">rows_in      8554
+good         <span class="gone">0</span>
+quarantined  <span class="dup">8554</span>
+rate         100%</div>
+      </div>
+      <div class="verdict fail"><b>RAISED</b><span>Exit 1 with counts in the message. Nothing published.</span></div>
+    </article>
+  </div>
+
+  <!-- RATE DEFINITION -->
+  <article class="node wide" style="margin-top: 18px;">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19 19 5"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span>
+        <div><div class="kicker">Rate definition · 1% of what?</div><h2>Same batch, three different "duplicate rates"</h2></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Definition</th><th>Case A</th><th>Case B</th></tr></thead>
+          <tbody>
+            <tr><td><b>Rows in a duplicate group / total rows</b> <span class="tag">ours</span></td><td>2 / 4278 ≈ 0.047%</td><td>100%</td></tr>
+            <tr><td>Duplicated keys / distinct keys</td><td>1 / 4277 ≈ 0.023%</td><td>100%</td></tr>
+            <tr><td>Extra rows / total rows</td><td>1 / 4278 ≈ 0.023%</td><td><b class="r">50%</b></td></tr>
+            <tr><td class="x">Duplicates / total of <b>that group</b></td><td class="x">always 100%</td><td class="x">always 100%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="learned"><b>Learned:</b> a threshold means nothing until it says what it divides by. The data owner who signs off on "1%" needs the definition. The third row makes a fully doubled file look like "half fine". The last row is what the first comment said. Read literally, it can never tell two batches apart. One question was enough to catch it.</p>
+    </div>
+  </article>
+
+  <!-- DECISION -->
+  <article class="node wide" style="margin-top: 18px;">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span>
+        <div><div class="kicker">Decision · 2026-11-21</div><h2>Why 1% and not 0%</h2></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+          <tbody>
+            <tr><td>Why allow any duplicates?</td><td class="q">"The duplicates are already quarantined, so good rows are safe." The batch check only has to catch a broken source, not each pair.</td></tr>
+            <tr><td>Same argument as…</td><td class="q">Corrupt records (11-15): a few bad rows should not stop millions of good ones, but 40% corrupt means the file is broken.</td></tr>
+            <tr><td>Who signs off?</td><td class="q">The data owner: they know whether their export can produce duplicates at all.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="learned"><b>Learned:</b> "0% is too strict for real feeds" is a feeling. A stakeholder can push back on it with "a passenger ID must be unique". The reason that holds up comes from what has already happened to the rows before the check runs.</p>
+    </div>
+  </article>
+
+  <!-- GAPS -->
+  <article class="node next wide" style="margin-top: 18px;">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v5M12 16h.01" stroke-width="2.2"/></svg></span>
+        <div><div class="kicker">Still open</div><h2>Loose ends in e3_4.py</h2></div>
+      </div>
+      <p class="spec" style="color: var(--muted)">The rate comment on line 56 still says <code>/ total of that group</code>: change it to <code>/ total rows in the batch</code> · predictions say "less than 1%" instead of the exact numbers · no space between <code>(1%)</code> and <code>rows_in</code> · <code>round(rate)</code> shows Case A as <code>0</code>: use <code>round(rate, 2)</code> · the message doesn't say what it probably means ("source likely sent the file twice") · <code>raise Exception</code> is generic · the redundant <code>count_invariant</code> was removed, but the choice isn't explained in a comment.</p>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <!-- NEXT -->
+  <article class="node next wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <div><div class="kicker">Not built yet</div><h2>Write-Audit-Publish</h2></div>
+      </div>
+      <p class="spec" style="color: var(--muted)">In e3_4.py the raise happens before anything is written. In a real pipeline silver is a table Power BI reads. If the write comes first and the audit fails after it, what does the stakeholder see the next morning?</p>
+    </div>
+  </article>
+
+  <div class="legend">
+    <span class="f">Batch-level problem: stop</span>
+    <span class="r">Row-level problem: route</span>
+    <span class="p">Check passes: continue</span>
+  </div>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quarantine Table Schematic</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --grid: rgba(60, 40, 10, .055); --panel: #ffffff; --ink: #18191b; --muted: #5c6168;
+    --wire: #8b8f95; --hair: #dedad0;
+    --bronze: #a55b1f; --bronze-soft: #f4e4d2;
+    --fail: #b3261e; --fail-soft: #fbe6e3;
+    --route: #8d5b00; --route-soft: #fdf0d5;
+    --pass: #1d7448; --pass-soft: #e3f3ea;
+    --code: #f0ece3; --gap: 28px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101113; --grid: rgba(255, 255, 255, .035); --panel: #191a1d; --ink: #edece9; --muted: #a0a4aa;
+      --wire: #70747a; --hair: #2c2e32;
+      --bronze: #e6a068; --bronze-soft: #2d2117;
+      --fail: #ff8d83; --fail-soft: #321a18;
+      --route: #f1c46e; --route-soft: #2d2410;
+      --pass: #70d6a1; --pass-soft: #14291e;
+      --code: #25272b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101113; --grid: rgba(255, 255, 255, .035); --panel: #191a1d; --ink: #edece9; --muted: #a0a4aa;
+    --wire: #70747a; --hair: #2c2e32;
+    --bronze: #e6a068; --bronze-soft: #2d2117;
+    --fail: #ff8d83; --fail-soft: #321a18;
+    --route: #f1c46e; --route-soft: #2d2410;
+    --pass: #70d6a1; --pass-soft: #14291e;
+    --code: #25272b;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); background-color: var(--bg);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 44px 16px 64px; }
+  .mono, code, .kicker, .lane, .wire-tag, .exit b, .chip, .tree, .verdict, th {
+    font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  }
+  code { font-size: .86em; background: var(--code); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+  /* title block */
+  .title { text-align: center; margin-bottom: 30px; }
+  .title .kicker { color: var(--bronze); }
+  h1 { margin: 6px 0 8px; font-size: 2.2rem; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+  .title p { margin: 0 auto; max-width: 58ch; color: var(--muted); text-wrap: pretty; }
+
+  .kicker { font-size: .7rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+  /* wires */
+  .wire { width: 2px; height: 24px; margin: 0 auto; background: var(--wire); position: relative; flex: none; }
+  .wire.short { height: 12px; }
+  .wire.grow { flex: 1 1 auto; min-height: 24px; }
+  .wire.arrow::after {
+    content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    border: 6px solid transparent; border-top: 9px solid var(--wire); border-bottom: 0;
+  }
+  .wire-tag { position: absolute; left: 12px; bottom: 4px; white-space: nowrap; font-size: .74rem; color: var(--muted); }
+  .fork, .merge { height: 22px; margin: 0 calc((100% - var(--gap)) / 4 - 1px); border: 2px solid var(--wire); }
+  .fork  { border-bottom: 0; border-radius: 14px 14px 0 0; }
+  .merge { border-top: 0;    border-radius: 0 0 14px 14px; }
+
+  .paths { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+  .path { display: flex; flex-direction: column; min-width: 0; }
+  .lane {
+    align-self: center; font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--bronze); background: var(--bg); border: 1px solid var(--bronze); border-radius: 999px; padding: 2px 12px;
+  }
+  .lane.center { display: table; margin: 0 auto; }
+
+  /* nodes */
+  .node { background: var(--panel); border: 1.5px solid var(--hair); border-radius: 14px; overflow: hidden; }
+  .node .body { padding: 14px 16px; }
+  .head { display: flex; gap: 12px; align-items: center; }
+  .ico { width: 40px; height: 40px; flex: none; border-radius: 11px; display: grid; place-items: center;
+         background: var(--bronze-soft); color: var(--bronze); }
+  h2 { margin: 1px 0 0; font-size: 1.05rem; line-height: 1.25; }
+  .spec { margin: 10px 0 0; font-size: .86rem; }
+  .spec code { display: inline-block; margin: 2px 2px 2px 0; }
+  .learned { margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed var(--hair); font-size: .86rem; color: var(--muted); }
+  .learned b { color: var(--ink); font-weight: 650; }
+
+  .node.source { max-width: 430px; margin: 0 auto; border-color: var(--bronze); background: var(--bronze-soft); text-align: center; }
+  .node.source .head { justify-content: center; }
+  .node.source .ico { background: var(--panel); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+  .chip { font-size: .74rem; border: 1px solid var(--bronze); color: var(--bronze); border-radius: 999px; padding: 1px 10px; background: var(--panel); }
+
+  .node.gate { border-color: var(--bronze); border-width: 2px; }
+  .node.store .ico { background: var(--bronze); color: var(--panel); }
+  .node.wide { max-width: 640px; margin: 0 auto; }
+  .node.next { border-style: dashed; border-color: var(--wire); background: transparent; }
+  .node.next .ico { background: transparent; border: 1.5px dashed var(--wire); color: var(--muted); }
+  .node.next h2 { color: var(--muted); }
+
+  /* gate exits */
+  .exits { display: grid; grid-template-columns: 1.7fr 1fr; border-top: 2px solid var(--bronze); }
+  .exit { padding: 10px 14px; font-size: .84rem; display: flex; gap: 8px; align-items: baseline; }
+  .exit b { font-size: .72rem; letter-spacing: .08em; flex: none; }
+  .exit.fail  { background: var(--fail-soft); }  .exit.fail b  { color: var(--fail); }
+  .exit.route { background: var(--route-soft); } .exit.route b { color: var(--route); }
+  .exit.pass  { background: var(--pass-soft); }  .exit.pass b  { color: var(--pass); }
+
+  /* schema table */
+  .tbl-wrap { overflow-x: auto; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  th { text-align: left; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1.5px solid var(--hair); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.q { color: var(--muted); }
+
+  /* write modes */
+  .section-title { text-align: center; margin: 40px 0 6px; }
+  .section-title h2 { font-size: 1.35rem; }
+  .section-title p { margin: 4px auto 0; max-width: 60ch; color: var(--muted); font-size: .9rem; text-wrap: pretty; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+  .mode { background: var(--panel); border: 1.5px solid var(--hair); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .mode .body { padding: 14px 16px; flex: 1; }
+  .mode h3 { margin: 4px 0 0; font-size: .98rem; }
+  .mode .call { margin: 8px 0 0; font-size: .8rem; }
+  .tree { margin: 10px 0 0; padding: 10px 12px; background: var(--code); border-radius: 8px; font-size: .76rem; line-height: 1.6; white-space: pre; overflow-x: auto; }
+  .tree .gone { color: var(--fail); text-decoration: line-through; }
+  .tree .dup  { color: var(--route); }
+  .tree .ok   { color: var(--pass); }
+  .verdict { padding: 9px 14px; font-size: .78rem; display: flex; gap: 8px; align-items: baseline; border-top: 2px solid; }
+  .verdict b { font-size: .7rem; letter-spacing: .08em; flex: none; }
+  .verdict.fail  { background: var(--fail-soft);  border-color: var(--fail); }  .verdict.fail b  { color: var(--fail); }
+  .verdict.route { background: var(--route-soft); border-color: var(--route); } .verdict.route b { color: var(--route); }
+  .verdict.pass  { background: var(--pass-soft);  border-color: var(--pass); }  .verdict.pass b  { color: var(--pass); }
+  .mode.pass { border-color: var(--pass); border-width: 2px; }
+  .tag { font-size: .66rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--hair); border-radius: 999px; padding: 0 8px; margin-left: 6px; vertical-align: middle; }
+
+  /* proof */
+  .proof td:first-child { white-space: nowrap; }
+  .num { font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace; }
+  .kept { color: var(--pass); } .new { color: var(--bronze); }
+
+  /* legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 10px; justify-content: center; margin-top: 34px; font-size: .84rem; }
+  .legend span { border-radius: 999px; padding: 4px 14px; }
+  .legend .f { background: var(--fail-soft); color: var(--fail); }
+  .legend .r { background: var(--route-soft); color: var(--route); }
+  .legend .p { background: var(--pass-soft); color: var(--pass); }
+
+  @media (max-width: 720px) {
+    h1 { font-size: 1.75rem; }
+    .paths, .modes { grid-template-columns: 1fr; }
+    .paths { gap: 0; }
+    .fork, .merge { display: none; }
+    .wire.grow { flex: none; height: 24px; }
+    .exits { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <div class="title">
+    <div class="kicker">Section 3 · f3_2 · e3_2.py</div>
+    <h1>Quarantine table schematic</h1>
+    <p>A quarantined row is only useful if it can answer a question three weeks later, if someone is told it exists, and if a rerun replaces it instead of piling up or wiping history.</p>
+  </div>
+
+  <!-- SOURCE -->
+  <article class="node source">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M12 8v5M12 16h.01" stroke-width="2.2"/></svg></span>
+        <div style="text-align:left">
+          <div class="kicker">Input · from f3_1 gate 5</div>
+          <h2><code>corrupt</code> rows from bronze</h2>
+        </div>
+      </div>
+      <div class="chips"><span class="chip">test file: 3 rows</span><span class="chip">real file: 0 rows</span><span class="chip">_corrupt_record kept</span></div>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <!-- STEP 1: to_quarantine -->
+  <article class="node wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M4 12h10M4 17h6"/><path d="M17 14v6M14 17h6"/></svg></span>
+        <div><div class="kicker">Step 1 · pure function</div><h2><code>to_quarantine(df, reason, step, run_id, run_date, batch_date)</code></h2></div>
+      </div>
+      <p class="spec">DataFrame in, DataFrame out, no writes inside. <code>reason</code> and <code>step</code> are parameters, so the same function will serve the silver <code>Cabin</code> check.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Column</th><th>Question it answers in three weeks</th></tr></thead>
+          <tbody>
+            <tr><td><code>_corrupt_record</code></td><td class="q">What exactly arrived? The provider may have overwritten the file.</td></tr>
+            <tr><td><code>quarantine_reason</code></td><td class="q">Why was it rejected?</td></tr>
+            <tr><td><code>quarantine_step</code></td><td class="q">Where: reading the file, or cleaning it? A reason like <code>null_key</code> can fire in both.</td></tr>
+            <tr><td><code>quarantine_run_id</code></td><td class="q">Which attempt? Links the row to that run's logs. Changes on every run.</td></tr>
+            <tr><td><code>quarantined_at</code></td><td class="q">When?</td></tr>
+            <tr><td><code>quarantine_batch_date</code></td><td class="q">Which slice? The same on a rerun, different tomorrow.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="learned"><b>Learned:</b> I started with reason + original row. The "when" and "where" questions added <code>run_id</code>, the timestamp and the step. Store the step explicitly instead of parsing it out of the reason text.</p>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <!-- GATE: any rows? -->
+  <article class="node gate wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M8.5 10.5h7M8.5 13.5h7"/></svg></span>
+        <div><div class="kicker">Gate · notify</div><h2>Were any rows quarantined?</h2></div>
+      </div>
+      <p class="spec">Today the threshold is <code>count &gt; 0</code>. The batch-fail threshold is a separate decision, still open.</p>
+      <p class="learned"><b>Learned:</b> a quarantine table nobody reads is <b>almost</b> the same as <code>DROPMALFORMED</code>. For the business it is the same: rows are missing and nobody knows. The difference is that the evidence can still be recovered and replayed.</p>
+    </div>
+    <div class="exits">
+      <div class="exit route"><b>YES</b><span>Summary email, then write the slice ↓</span></div>
+      <div class="exit pass"><b>NO</b><span>Skip the write</span></div>
+    </div>
+  </article>
+
+  <div class="wire"></div>
+  <div class="fork"></div>
+
+  <div class="paths">
+
+    <!-- PATH A: people -->
+    <div class="path">
+      <div class="wire short"></div>
+      <div class="lane">Path A · people</div>
+      <div class="wire short arrow"></div>
+
+      <article class="node">
+        <div class="body">
+          <div class="head">
+            <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg></span>
+            <div><div class="kicker">Notification</div><h2>Summary to the data owner</h2></div>
+          </div>
+          <p class="spec"><code>groupBy(batch_date, run_id, step, reason).count()</code></p>
+          <p class="learned"><b>Learned:</b> the owner reads "3 rows, bronze, malformed" without opening the table. An email for every row on every run trains people to ignore it. Keep three levels apart: <b>notification</b> (summary), <b>alert</b> (act now), and <b>batch fail</b> (threshold).</p>
+        </div>
+      </article>
+
+      <div class="wire arrow"></div>
+
+      <article class="node">
+        <div class="body">
+          <div class="head">
+            <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></span>
+            <div><div class="kicker">Triage · owner decides</div><h2>Fix the source and rerun, or agree a rule</h2></div>
+          </div>
+          <p class="spec">Never fill with a guess. <code>Cabin = null</code> + <code>cabin_status = "not-assigned"</code></p>
+          <p class="learned"><b>Learned:</b> <code>""</code> makes a missing cabin look like a real empty one. <code>"not-assigned"</code> splits on <code>/</code> into a <b>fake deck</b> in the Power BI chart. Null already means unknown, so the label goes in its own column.</p>
+        </div>
+      </article>
+
+      <div class="wire grow"></div>
+    </div>
+
+    <!-- PATH B: storage -->
+    <div class="path">
+      <div class="wire short"></div>
+      <div class="lane">Path B · storage</div>
+      <div class="wire short arrow"></div>
+
+      <article class="node store">
+        <div class="body">
+          <div class="head">
+            <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg></span>
+            <div><div class="kicker">Step 2 · stored</div><h2>Write the batch slice</h2></div>
+          </div>
+          <p class="spec"><code>.partitionBy("quarantine_batch_date")</code> <code>.mode("overwrite")</code> <code>.option("partitionOverwriteMode", "dynamic")</code></p>
+          <p class="learned"><b>Learned:</b> the option goes on this one write, not the session, so the bronze <code>overwrite</code> keeps its normal behaviour. Batch key = <b>batch date</b>, so reruns and backfills stay simple. Accepted cost: two files on the same day share one key.</p>
+        </div>
+      </article>
+
+      <div class="wire arrow"></div>
+
+      <article class="node">
+        <div class="body">
+          <div class="head">
+            <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg></span>
+            <div><div class="kicker">Step 3 · read back</div><h2>Rows per batch and run</h2></div>
+          </div>
+          <p class="spec">Read the table and print the count per <code>batch_date, run_id</code> after every write.</p>
+          <p class="learned"><b>Learned:</b> without this print, the duplicated 11-17 slice was only visible when someone read the table by hand. This print is the fast-feedback signal.</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <div class="merge"></div>
+  <div class="wire arrow"></div>
+
+  <!-- NEXT -->
+  <article class="node next wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <div><div class="kicker">Not built yet</div><h2>Count invariant: <code>source = good + quarantined</code></h2></div>
+      </div>
+      <p class="spec" style="color: var(--muted)">Open: does a null <code>Cabin</code> match the pattern, fail it, or neither? And if a rerun quarantines 0 rows, it skips the write, so what is left in the old partition?</p>
+    </div>
+  </article>
+
+  <!-- WRITE MODES -->
+  <div class="section-title">
+    <div class="kicker">Rerun safety</div>
+    <h2>Four ways to write the quarantine table</h2>
+    <p>The batch key decides <em>which slice</em> a run owns. The write mode decides what happens to the slices it does not own.</p>
+  </div>
+
+  <div class="modes">
+
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Attempt 1 <span class="tag">reasoned</span></div>
+        <h3>Overwrite, no partitions</h3>
+        <p class="call"><code>.mode("overwrite")</code></p>
+        <div class="tree">day 1 → 3 rows
+day 2 → 0 rows (write skipped)
+day 3 → 1 row
+quarantine/
+  <span class="ok">day-3 row</span>
+  <span class="gone">day-1 rows (3)</span></div>
+      </div>
+      <div class="verdict fail"><b>FAIL</b><span>History destroyed. On day 4, the question about a day-1 row has no answer.</span></div>
+    </article>
+
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Attempt 2 <span class="tag">ran</span></div>
+        <h3>Append + partitionBy</h3>
+        <p class="call"><code>.partitionBy(...)</code> <code>.mode("append")</code></p>
+        <div class="tree">run 11-17, run 11-17 again, run 11-18
+quarantine/
+  batch_date=2026-11-17/
+    <span class="dup">pedantic_mahavira  3</span>
+    <span class="dup">elastic_noyce      3</span>
+  batch_date=2026-11-18/
+    <span class="ok">romantic_easley    3</span></div>
+      </div>
+      <div class="verdict route"><b>DUPLICATES</b><span>6 rows for a 5-row file. The count invariant breaks, and the owner gets the intermediate runs.</span></div>
+    </article>
+
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Attempt 3 <span class="tag">ran</span></div>
+        <h3>Overwrite + partitionBy, static (default)</h3>
+        <p class="call"><code>.partitionBy(...)</code> <code>.mode("overwrite")</code></p>
+        <div class="tree">run 11-17 after 11-18 existed
+quarantine/
+  batch_date=2026-11-17/
+    <span class="ok">elegant_ganguly    3</span>
+  <span class="gone">batch_date=2026-11-18/</span></div>
+      </div>
+      <div class="verdict fail"><b>FAIL</b><span>Static mode overwrites the whole table. <code>partitionBy</code> only sets the folder layout.</span></div>
+    </article>
+
+    <article class="mode pass">
+      <div class="body">
+        <div class="kicker">Attempt 4 <span class="tag">ran</span></div>
+        <h3>Overwrite + partitionBy, dynamic</h3>
+        <p class="call"><code>.option("partitionOverwriteMode", "dynamic")</code></p>
+        <div class="tree">run 11-17, run 11-18, run 11-17 again
+quarantine/
+  batch_date=2026-11-17/
+    <span class="ok">optimistic_goldberg 3</span>
+  batch_date=2026-11-18/
+    <span class="ok">festive_kalam       3</span></div>
+      </div>
+      <div class="verdict pass"><b>PASS</b><span>Only the partitions present in the DataFrame are replaced. Everything else is untouched.</span></div>
+    </article>
+
+  </div>
+
+  <!-- PROOF -->
+  <article class="node wide" style="margin-top: 18px;">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19.5 7"/></svg></span>
+        <div><div class="kicker">Proof · 2026-11-17 · three runs</div><h2>Rerun replaces, other dates survive</h2></div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="proof">
+          <thead><tr><th>Run with</th><th>2026-11-17</th><th>2026-11-18</th></tr></thead>
+          <tbody>
+            <tr><td><code>2026-11-17</code></td><td class="num new">unruffled_feistel · 3</td><td class="num" style="color:var(--muted)">none</td></tr>
+            <tr><td><code>2026-11-18</code></td><td class="num kept">unruffled_feistel · 3</td><td class="num new">festive_kalam · 3</td></tr>
+            <tr><td><code>2026-11-17</code></td><td class="num new">optimistic_goldberg · 3</td><td class="num kept">festive_kalam · 3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="learned"><b>Learned:</b> <code>run_id</code> can't be the batch key, because it changes on every attempt. The key must stay the same on a rerun and change tomorrow. <span class="new">New</span> = replaced by this run, <span class="kept">kept</span> = untouched.</p>
+    </div>
+  </article>
+
+  <!-- GAPS -->
+  <article class="node next wide" style="margin-top: 18px;">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v5M12 16h.01" stroke-width="2.2"/></svg></span>
+        <div><div class="kicker">Still open</div><h2>Loose ends in e3_2.py</h2></div>
+      </div>
+      <p class="spec" style="color: var(--muted)"><code>F.current_timestamp()</code> is evaluated again on each action, so the email time and the stored time may differ (not yet checked with <code>truncate=False</code>) · <code>print(df.show())</code> prints <code>None</code> · <code>reason</code> is free text, not a stable code · <code>save_quarantined</code> both writes and reports.</p>
+    </div>
+  </article>
+
+  <div class="legend">
+    <span class="f">Evidence lost: fix the design</span>
+    <span class="r">Row-level: route and notify</span>
+    <span class="p">Safe to rerun</span>
+  </div>
+
+</main>
+</body>
+</html>

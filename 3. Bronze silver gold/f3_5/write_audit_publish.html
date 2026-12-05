@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write Audit Publish Schematic</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --grid: rgba(60, 40, 10, .055); --panel: #ffffff; --ink: #18191b; --muted: #5c6168;
+    --wire: #8b8f95; --hair: #dedad0;
+    --bronze: #a55b1f; --bronze-soft: #f4e4d2;
+    --fail: #b3261e; --fail-soft: #fbe6e3;
+    --route: #8d5b00; --route-soft: #fdf0d5;
+    --pass: #1d7448; --pass-soft: #e3f3ea;
+    --code: #f0ece3; --gap: 28px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101113; --grid: rgba(255, 255, 255, .035); --panel: #191a1d; --ink: #edece9; --muted: #a0a4aa;
+      --wire: #70747a; --hair: #2c2e32;
+      --bronze: #e6a068; --bronze-soft: #2d2117;
+      --fail: #ff8d83; --fail-soft: #321a18;
+      --route: #f1c46e; --route-soft: #2d2410;
+      --pass: #70d6a1; --pass-soft: #14291e;
+      --code: #25272b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101113; --grid: rgba(255, 255, 255, .035); --panel: #191a1d; --ink: #edece9; --muted: #a0a4aa;
+    --wire: #70747a; --hair: #2c2e32;
+    --bronze: #e6a068; --bronze-soft: #2d2117;
+    --fail: #ff8d83; --fail-soft: #321a18;
+    --route: #f1c46e; --route-soft: #2d2410;
+    --pass: #70d6a1; --pass-soft: #14291e;
+    --code: #25272b;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); background-color: var(--bg);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 44px 16px 64px; }
+  .mono, code, .kicker, .lane, .exit b, .chip, .tree, .verdict, th, .num {
+    font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  }
+  code { font-size: .86em; background: var(--code); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+  .title { text-align: center; margin-bottom: 30px; }
+  .title .kicker { color: var(--bronze); }
+  h1 { margin: 6px 0 8px; font-size: 2.2rem; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+  .title p { margin: 0 auto; max-width: 58ch; color: var(--muted); text-wrap: pretty; }
+  .kicker { font-size: .7rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+  .wire { width: 2px; height: 24px; margin: 0 auto; background: var(--wire); position: relative; flex: none; }
+  .wire.short { height: 12px; }
+  .wire.arrow::after {
+    content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    border: 6px solid transparent; border-top: 9px solid var(--wire); border-bottom: 0;
+  }
+  .lane {
+    display: table; margin: 0 auto; font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--bronze); background: var(--bg); border: 1px solid var(--bronze); border-radius: 999px; padding: 2px 12px;
+  }
+  .lane.consumer { color: var(--pass); border-color: var(--pass); }
+
+  .node { background: var(--panel); border: 1.5px solid var(--hair); border-radius: 14px; overflow: hidden; }
+  .node .body { padding: 14px 16px; }
+  .head { display: flex; gap: 12px; align-items: center; }
+  .ico { width: 40px; height: 40px; flex: none; border-radius: 11px; display: grid; place-items: center;
+         background: var(--bronze-soft); color: var(--bronze); }
+  h2 { margin: 1px 0 0; font-size: 1.05rem; line-height: 1.25; }
+  .spec { margin: 10px 0 0; font-size: .86rem; }
+  .spec code { display: inline-block; margin: 2px 2px 2px 0; }
+  .learned { margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed var(--hair); font-size: .86rem; color: var(--muted); }
+  .learned b { color: var(--ink); font-weight: 650; }
+
+  .node.source { max-width: 480px; margin: 0 auto; border-color: var(--bronze); background: var(--bronze-soft); text-align: center; }
+  .node.source .head { justify-content: center; }
+  .node.source .ico { background: var(--panel); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+  .chip { font-size: .74rem; border: 1px solid var(--bronze); color: var(--bronze); border-radius: 999px; padding: 1px 10px; background: var(--panel); }
+
+  .node.gate { border-color: var(--bronze); border-width: 2px; }
+  .node.store .ico { background: var(--bronze); color: var(--panel); }
+  .node.hidden-zone { border-style: dashed; border-color: var(--route); }
+  .node.hidden-zone .ico { background: var(--route-soft); color: var(--route); }
+  .node.published { border-color: var(--pass); border-width: 2px; }
+  .node.published .ico { background: var(--pass); color: var(--panel); }
+  .node.wide { max-width: 640px; margin: 0 auto; }
+  .node.next { border-style: dashed; border-color: var(--wire); background: transparent; }
+  .node.next .ico { background: transparent; border: 1.5px dashed var(--wire); color: var(--muted); }
+  .node.next h2 { color: var(--muted); }
+
+  .exits { display: grid; grid-template-columns: 1.7fr 1fr; border-top: 2px solid var(--bronze); }
+  .exit { padding: 10px 14px; font-size: .84rem; display: flex; gap: 8px; align-items: baseline; }
+  .exit b { font-size: .72rem; letter-spacing: .08em; flex: none; }
+  .exit.fail  { background: var(--fail-soft); }  .exit.fail b  { color: var(--fail); }
+  .exit.route { background: var(--route-soft); } .exit.route b { color: var(--route); }
+  .exit.pass  { background: var(--pass-soft); }  .exit.pass b  { color: var(--pass); }
+
+  .tbl-wrap { overflow-x: auto; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  th { text-align: left; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1.5px solid var(--hair); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.q { color: var(--muted); }
+  .g { color: var(--pass); } .r { color: var(--route); } .x { color: var(--fail); }
+  .proof td:first-child { white-space: nowrap; }
+
+  .section-title { text-align: center; margin: 40px 0 6px; }
+  .section-title h2 { font-size: 1.35rem; }
+  .section-title p { margin: 4px auto 0; max-width: 60ch; color: var(--muted); font-size: .9rem; text-wrap: pretty; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+  .modes.three { grid-template-columns: repeat(3, 1fr); }
+  .mode { background: var(--panel); border: 1.5px solid var(--hair); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .mode .body { padding: 14px 16px; flex: 1; }
+  .mode h3 { margin: 4px 0 0; font-size: .98rem; }
+  .mode .call { margin: 8px 0 0; font-size: .8rem; }
+  .tree { margin: 10px 0 0; padding: 10px 12px; background: var(--code); border-radius: 8px; font-size: .76rem; line-height: 1.6; white-space: pre; overflow-x: auto; }
+  .tree .gone { color: var(--fail); text-decoration: line-through; }
+  .tree .bad  { color: var(--fail); }
+  .tree .dup  { color: var(--route); }
+  .tree .ok   { color: var(--pass); }
+  .verdict { padding: 9px 14px; font-size: .78rem; display: flex; gap: 8px; align-items: baseline; border-top: 2px solid; }
+  .verdict b { font-size: .7rem; letter-spacing: .08em; flex: none; }
+  .verdict.fail  { background: var(--fail-soft);  border-color: var(--fail); }  .verdict.fail b  { color: var(--fail); }
+  .verdict.route { background: var(--route-soft); border-color: var(--route); } .verdict.route b { color: var(--route); }
+  .verdict.pass  { background: var(--pass-soft);  border-color: var(--pass); }  .verdict.pass b  { color: var(--pass); }
+  .mode.pass { border-color: var(--pass); border-width: 2px; }
+  .tag { font-size: .66rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--hair); border-radius: 999px; padding: 0 8px; margin-left: 6px; vertical-align: middle; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 10px; justify-content: center; margin-top: 34px; font-size: .84rem; }
+  .legend span { border-radius: 999px; padding: 4px 14px; }
+  .legend .f { background: var(--fail-soft); color: var(--fail); }
+  .legend .r { background: var(--route-soft); color: var(--route); }
+  .legend .p { background: var(--pass-soft); color: var(--pass); }
+
+  @media (max-width: 720px) {
+    h1 { font-size: 1.75rem; }
+    .modes, .modes.three { grid-template-columns: 1fr; }
+    .exits { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <div class="title">
+    <div class="kicker">Section 3 · f3_5 · e3_5.py</div>
+    <h1>Write-Audit-Publish schematic</h1>
+    <p>Consumers never see a batch nobody has checked. Write it where nobody reads, audit exactly what was written, and publish only if it passes. A failed audit delays the data. It must never hide it.</p>
+  </div>
+
+  <!-- THE ORDER PROBLEM -->
+  <div class="section-title">
+    <div class="kicker">The order problem · playbook B1 · support: strong</div>
+    <h2>Where does the audit go?</h2>
+    <p>Tonight's file is broken: 40% duplicates, so good still holds the other 60%. Three possible orders for the same three steps.</p>
+  </div>
+
+  <div class="modes three">
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Order 1 <span class="tag">reasoned</span></div>
+        <h3>Write, then audit</h3>
+        <div class="tree">route rows
+<span class="bad">write → silver</span>
+audit → <span class="bad">raise</span>
+Power BI: <span class="bad">60% of a
+broken file</span></div>
+      </div>
+      <div class="verdict fail"><b>NO</b><span>The run is red, but the dashboard looks normal. The red status only lives in the job log.</span></div>
+    </article>
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Order 2 <span class="tag">reasoned</span></div>
+        <h3>Audit the lazy plan, then write</h3>
+        <div class="tree">audit: df.count()
+  → plan runs <span class="dup">#1</span>
+write: df.write
+  → plan runs <span class="dup">#2</span>
+audited ≠ published?</div>
+      </div>
+      <div class="verdict route"><b>WEAK</b><span>Two computations. The source file or <code>current_timestamp()</code> can change in between.</span></div>
+    </article>
+    <article class="mode pass">
+      <div class="body">
+        <div class="kicker">Order 3 · chosen</div>
+        <h3>Write to staging, audit it, publish</h3>
+        <div class="tree">write → staging
+read back
+audit the <span class="ok">stored</span> rows
+pass → <span class="ok">publish</span>
+fail → silver unchanged</div>
+      </div>
+      <div class="verdict pass"><b>YES</b><span>One materialised batch: what you checked is what you publish.</span></div>
+    </article>
+  </div>
+
+  <article class="node wide" style="margin-top: 18px;">
+    <div class="body">
+      <p class="learned" style="margin-top:0; padding-top:0; border-top:0"><b>Learned:</b> "Only write after the audit" was the right instinct, but lazy evaluation breaks it: every action reruns the plan from the source. The fix reuses the f3_1 trick: <b>materialise, then count the stored table</b>, not the plan. Price (B1): a failed audit <b>delays</b> publication. Agree that with stakeholders in advance (Part C).</p>
+    </div>
+  </article>
+
+  <!-- PIPELINE -->
+  <div class="section-title">
+    <div class="kicker">e3_5.py · the flow</div>
+    <h2>Write, audit, publish</h2>
+  </div>
+
+  <article class="node source">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg></span>
+        <div style="text-align:left">
+          <div class="kicker">Input · real CSV, all strings · <code>read_csv</code></div>
+          <h2>4,277 rows + run columns</h2>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip">run_id · run_date · run_timestamp</span>
+        <span class="chip">fault: df.unionByName(df.limit(n_dups))</span>
+        <span class="chip">n_dups = 0 → 4,277 · 2,000 → 6,277</span>
+      </div>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <!-- BASELINE GATE -->
+  <article class="node gate wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M8.5 10.5h7M8.5 13.5h7"/></svg></span>
+        <div><div class="kicker">Step 0 · baseline · read before writing</div><h2>Is there a published batch to compare against?</h2></div>
+      </div>
+      <p class="spec"><code>read_partition(spark, path=silver_path, read_last=True)</code>: latest <code>run_timestamp</code> in <b>silver</b>. A <code>path_exists</code> check runs first, so a missing path returns <code>None</code> without a WARN stack trace.</p>
+      <p class="learned"><b>Learned:</b> the baseline must come from <b>outside the file</b>. "The original DataFrame count" is the same broken file (2,138 = 2,138). And it must come from <b>published</b> data: only audited batches reach silver. A missing baseline is an expected state, not a defect, so it's a <b>Warn</b> (B3), and the message says the audit was skipped.</p>
+    </div>
+    <div class="exits">
+      <div class="exit pass"><b>YES</b><span><code>prev = last published count</code></span></div>
+      <div class="exit route"><b>NO</b><span>WARNING, skip the row-count audit</span></div>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <!-- WRITE -->
+  <div class="lane">W · write</div>
+  <div class="wire short arrow"></div>
+  <article class="node hidden-zone store wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg></span>
+        <div><div class="kicker">Step 1 · staging · consumers never read it</div><h2><code>data/staging/test</code></h2></div>
+      </div>
+      <p class="spec"><code>save_partition(df, ["run_date", "run_timestamp"], staging_path)</code> (dynamic overwrite), then read back <b>only this run's partition</b> with <code>partition_by={run_date, run_timestamp}</code>.</p>
+      <p class="learned"><b>Learned:</b> staging is a scratch area. Good and bad batches both land here, so it can never be the baseline (see the bug below).</p>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <!-- AUDIT -->
+  <div class="lane">A · audit</div>
+  <div class="wire short arrow"></div>
+  <article class="node gate wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <div><div class="kicker">Step 2 · batch level · row count vs baseline</div><h2>Is the difference above 3%?</h2></div>
+      </div>
+      <p class="spec">diff = <code>|curr − prev| · 2 / (curr + prev) · 100</code>: symmetric, so a batch that <b>grows</b> and a batch that <b>shrinks</b> both count.<br>
+      <code>curr</code> = staged rows (read back) · <code>prev</code> = last published rows · <code>THRESHOLD = 3</code></p>
+      <p class="learned"><b>Learned:</b> the audit counts <code>df_staged</code>, read back from disk, not the in-memory plan. A failed audit must <b>raise</b>. A <code>print</code> + <code>return</code> exits 0, the orchestrator marks it green, and the blocked publish is silent. The silver count is printed <b>before</b> the raise, and the missing-silver branch raises too, so no path exits green.</p>
+    </div>
+    <div class="exits">
+      <div class="exit fail"><b>YES</b><span>Print silver count, raise with <code>curr</code>/<code>prev</code>, exit 1. Silver untouched.</span></div>
+      <div class="exit pass"><b>NO</b><span>publish ↓</span></div>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <!-- PUBLISH -->
+  <div class="lane consumer">P · publish</div>
+  <div class="wire short arrow"></div>
+  <article class="node published wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg></span>
+        <div><div class="kicker">Step 3 · silver · what Power BI reads</div><h2><code>data/silver/test</code></h2></div>
+      </div>
+      <p class="spec"><code>save_partition(df_staged, ["run_date", "run_timestamp"], silver_path)</code>, then print the silver count.</p>
+      <p class="learned"><b>Learned:</b> here publishing is a copy. With Iceberg or lakeFS it is a metadata pointer swap: cheap and atomic (B1). Multi-table batches need to be published together, which takes catalog-level branching.</p>
+    </div>
+  </article>
+
+  <!-- COMPLEMENT -->
+  <div class="section-title">
+    <div class="kicker">B1 · complements, not alternatives</div>
+    <h2>Quarantine judges rows, WAP judges the batch</h2>
+    <p>Each one is blind where the other sees.</p>
+  </div>
+
+  <article class="node wide">
+    <div class="body">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Defect</th><th>Row quarantine alone</th><th>WAP audit alone</th></tr></thead>
+          <tbody>
+            <tr><td>One bad <code>Age</code></td><td class="q"><b class="g">routes it</b>, 4,276 rows go on</td><td class="q"><b class="r">sees it</b>, but can only block all 4,277</td></tr>
+            <tr><td>A stray duplicate pair</td><td class="q"><b class="g">quarantines both</b> (<code>duplicate_key</code>)</td><td class="q">rate 0.047%: below threshold, passes</td></tr>
+            <tr><td>File sent twice</td><td class="q"><b class="x">green run, empty good</b>: 8554 = 0 + 8554</td><td class="q"><b class="g">raises</b>: rate 100%</td></tr>
+            <tr><td>Half the rows missing</td><td class="q"><b class="x">every check passes</b>: 2138 = 2138 + 0</td><td class="q"><b class="g">raises</b>: count vs published baseline</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="learned"><b>Learned:</b> first answer was "rows can't catch duplicates, WAP can't catch one bad row". Both halves needed fixing. Quarantine <b>does</b> catch duplicates, row by row, but can't see that the batch as a whole is broken. WAP <b>can</b> see one bad row, but its only move is all or nothing. Combined: quarantine the bad rows, publish the clean ones, block the batch when it's broken (B1, supported by an independent Snowflake and Iceberg guide).</p>
+    </div>
+  </article>
+
+  <!-- BUGS -->
+  <div class="section-title">
+    <div class="kicker">Two bugs found in review</div>
+    <h2>Ways a WAP gate can lie</h2>
+    <p>Both ran green or published something they shouldn't have, and neither looks wrong when you read the code.</p>
+  </div>
+
+  <div class="modes">
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Bug 1 <span class="tag">reasoned</span></div>
+        <h3>Baseline read from staging</h3>
+        <p class="call"><code>read_partition(path=staging_path, read_last=True)</code></p>
+        <div class="tree">run A  4277  → published
+run B  6277  → <span class="bad">raised</span>, but
+              stays in staging
+run C  6277 vs <span class="bad">6277</span> = 0%
+       → <span class="bad">published</span></div>
+      </div>
+      <div class="verdict fail"><b>POISONED</b><span>One broken night becomes the new normal. Fix: baseline from silver.</span></div>
+    </article>
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Bug 2 <span class="tag">ran</span></div>
+        <h3>Audit fails with print + return</h3>
+        <p class="call"><code>print("ERROR …")</code> <code>return None</code></p>
+        <div class="tree">audit   38% &gt; 3%
+silver  4277 (correct)
+exit    <span class="bad">0</span>
+orchestrator → <span class="bad">green</span>
+nobody alerted</div>
+      </div>
+      <div class="verdict fail"><b>SILENT</b><span>Silver is right, but the stakeholder takes yesterday's numbers for today's. Fix: raise → exit 1.</span></div>
+    </article>
+  </div>
+
+  <!-- PROOF -->
+  <article class="node wide" style="margin-top: 18px;">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19.5 7"/></svg></span>
+        <div><div class="kicker">Proof · 2026-11-22 · ran in the container, silver emptied first</div><h2>The same broken file is blocked twice</h2></div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="proof">
+          <thead><tr><th>Run</th><th>Staged</th><th>Baseline</th><th>Diff</th><th>Result</th><th>Silver</th></tr></thead>
+          <tbody>
+            <tr><td>1 · clean</td><td class="num">4277</td><td class="q">none, WARNING</td><td class="num">0%</td><td><b class="g">PUBLISHED</b></td><td class="num g">4277</td></tr>
+            <tr><td>2 · +2000</td><td class="num">6277</td><td class="num">4277</td><td class="num">38%</td><td><b class="x">BLOCKED</b></td><td class="num g">4277</td></tr>
+            <tr><td>3 · +2000</td><td class="num">6277</td><td class="num">4277</td><td class="num">38%</td><td><b class="x">BLOCKED</b></td><td class="num g">4277</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="learned"><b>Learned:</b> run 3 is the real proof. With the staging baseline it would have published. Runs 2 and 3 first exited <b>0</b>. After the fix, the rerun raised <code>Stage table has 38% difference with the previous batch | curr(6277) | prev(4277)</code> with <b>exit code 1</b>.</p>
+    </div>
+  </article>
+
+  <!-- DECISION -->
+  <article class="node wide" style="margin-top: 18px;">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span>
+        <div><div class="kicker">Decision · 2026-11-22</div><h2>Baseline, first run, failure</h2></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+          <tbody>
+            <tr><td>Baseline from?</td><td class="q">The last <b>published</b> silver run, read from storage rather than passed as a parameter: "only audited batches get published there".</td></tr>
+            <tr><td>First run, no silver?</td><td class="q">Pass with a warning: "there's no baseline yet".</td></tr>
+            <tr><td>Audit fails?</td><td class="q">Raise, non-zero exit, numbers in the message. Silver keeps the last good batch.</td></tr>
+            <tr><td>Threshold?</td><td class="q">3% symmetric difference. <b>Reason not stated yet.</b> The data owner should sign off.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </article>
+
+  <!-- GAPS -->
+  <article class="node next wide" style="margin-top: 18px;">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v5M12 16h.01" stroke-width="2.2"/></svg></span>
+        <div><div class="kicker">Still open</div><h2>Loose ends in e3_5.py</h2></div>
+      </div>
+      <p class="spec" style="color: var(--muted)">Silver is partitioned by <code>run_timestamp</code>, so every publish adds a partition and a reader of the whole table gets every run stacked (clashes with the 11-17 batch-date decision) · the printed silver count uses <code>read_last=True</code>, which hides that · the half-file (shrink) case has not been run · the message says <code>curr</code>/<code>prev</code> instead of "staged" / "last published" and leaves out the 3% threshold · <code>== None</code> instead of <code>is None</code> · the docstring still says "passed in as a parameter".</p>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <!-- NEXT -->
+  <article class="node next wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <div><div class="kicker">Homework, then Section 4</div><h2>Half the file, then rerun safely</h2></div>
+      </div>
+      <p class="spec" style="color: var(--muted)">Run e3_5 with only the first half of the file. Predict the diff and the exit code before running it. Then: if tonight's clean batch is published twice, how many rows does a reader of <code>silver/test</code> get, and which partition key would make the rerun replace instead of stack?</p>
+    </div>
+  </article>
+
+  <div class="legend">
+    <span class="f">Batch blocked: stop and alert</span>
+    <span class="r">Hidden zone or warning</span>
+    <span class="p">Published: consumers see it</span>
+  </div>
+
+</main>
+</body>
+</html>

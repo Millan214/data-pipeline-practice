@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Count Invariant Schematic</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --grid: rgba(60, 40, 10, .055); --panel: #ffffff; --ink: #18191b; --muted: #5c6168;
+    --wire: #8b8f95; --hair: #dedad0;
+    --bronze: #a55b1f; --bronze-soft: #f4e4d2;
+    --fail: #b3261e; --fail-soft: #fbe6e3;
+    --route: #8d5b00; --route-soft: #fdf0d5;
+    --pass: #1d7448; --pass-soft: #e3f3ea;
+    --code: #f0ece3; --gap: 28px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101113; --grid: rgba(255, 255, 255, .035); --panel: #191a1d; --ink: #edece9; --muted: #a0a4aa;
+      --wire: #70747a; --hair: #2c2e32;
+      --bronze: #e6a068; --bronze-soft: #2d2117;
+      --fail: #ff8d83; --fail-soft: #321a18;
+      --route: #f1c46e; --route-soft: #2d2410;
+      --pass: #70d6a1; --pass-soft: #14291e;
+      --code: #25272b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101113; --grid: rgba(255, 255, 255, .035); --panel: #191a1d; --ink: #edece9; --muted: #a0a4aa;
+    --wire: #70747a; --hair: #2c2e32;
+    --bronze: #e6a068; --bronze-soft: #2d2117;
+    --fail: #ff8d83; --fail-soft: #321a18;
+    --route: #f1c46e; --route-soft: #2d2410;
+    --pass: #70d6a1; --pass-soft: #14291e;
+    --code: #25272b;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); background-color: var(--bg);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 44px 16px 64px; }
+  .mono, code, .kicker, .lane, .exit b, .chip, .tree, .verdict, th {
+    font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  }
+  code { font-size: .86em; background: var(--code); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+  .title { text-align: center; margin-bottom: 30px; }
+  .title .kicker { color: var(--bronze); }
+  h1 { margin: 6px 0 8px; font-size: 2.2rem; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+  .title p { margin: 0 auto; max-width: 58ch; color: var(--muted); text-wrap: pretty; }
+  .kicker { font-size: .7rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+  .wire { width: 2px; height: 24px; margin: 0 auto; background: var(--wire); position: relative; flex: none; }
+  .wire.arrow::after {
+    content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    border: 6px solid transparent; border-top: 9px solid var(--wire); border-bottom: 0;
+  }
+
+  .node { background: var(--panel); border: 1.5px solid var(--hair); border-radius: 14px; overflow: hidden; }
+  .node .body { padding: 14px 16px; }
+  .head { display: flex; gap: 12px; align-items: center; }
+  .ico { width: 40px; height: 40px; flex: none; border-radius: 11px; display: grid; place-items: center;
+         background: var(--bronze-soft); color: var(--bronze); }
+  h2 { margin: 1px 0 0; font-size: 1.05rem; line-height: 1.25; }
+  .spec { margin: 10px 0 0; font-size: .86rem; }
+  .spec code { display: inline-block; margin: 2px 2px 2px 0; }
+  .learned { margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed var(--hair); font-size: .86rem; color: var(--muted); }
+  .learned b { color: var(--ink); font-weight: 650; }
+
+  .node.source { max-width: 480px; margin: 0 auto; border-color: var(--bronze); background: var(--bronze-soft); text-align: center; }
+  .node.source .head { justify-content: center; }
+  .node.source .ico { background: var(--panel); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+  .chip { font-size: .74rem; border: 1px solid var(--bronze); color: var(--bronze); border-radius: 999px; padding: 1px 10px; background: var(--panel); }
+
+  .node.gate { border-color: var(--bronze); border-width: 2px; }
+  .node.wide { max-width: 640px; margin: 0 auto; }
+  .node.next { border-style: dashed; border-color: var(--wire); background: transparent; }
+  .node.next .ico { background: transparent; border: 1.5px dashed var(--wire); color: var(--muted); }
+  .node.next h2 { color: var(--muted); }
+
+  .exits { display: grid; grid-template-columns: 1.7fr 1fr; border-top: 2px solid var(--bronze); }
+  .exit { padding: 10px 14px; font-size: .84rem; display: flex; gap: 8px; align-items: baseline; }
+  .exit b { font-size: .72rem; letter-spacing: .08em; flex: none; }
+  .exit.fail  { background: var(--fail-soft); }  .exit.fail b  { color: var(--fail); }
+  .exit.route { background: var(--route-soft); } .exit.route b { color: var(--route); }
+  .exit.pass  { background: var(--pass-soft); }  .exit.pass b  { color: var(--pass); }
+
+  .tbl-wrap { overflow-x: auto; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  th { text-align: left; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1.5px solid var(--hair); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.q { color: var(--muted); }
+  .g { color: var(--pass); } .r { color: var(--route); } .x { color: var(--fail); }
+
+  .section-title { text-align: center; margin: 40px 0 6px; }
+  .section-title h2 { font-size: 1.35rem; }
+  .section-title p { margin: 4px auto 0; max-width: 60ch; color: var(--muted); font-size: .9rem; text-wrap: pretty; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+  .modes.three { grid-template-columns: repeat(3, 1fr); }
+  .mode { background: var(--panel); border: 1.5px solid var(--hair); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .mode .body { padding: 14px 16px; flex: 1; }
+  .mode h3 { margin: 4px 0 0; font-size: .98rem; }
+  .mode .call { margin: 8px 0 0; font-size: .8rem; }
+  .tree { margin: 10px 0 0; padding: 10px 12px; background: var(--code); border-radius: 8px; font-size: .76rem; line-height: 1.6; white-space: pre; overflow-x: auto; }
+  .tree .gone { color: var(--fail); text-decoration: line-through; }
+  .tree .dup  { color: var(--route); }
+  .tree .ok   { color: var(--pass); }
+  .verdict { padding: 9px 14px; font-size: .78rem; display: flex; gap: 8px; align-items: baseline; border-top: 2px solid; }
+  .verdict b { font-size: .7rem; letter-spacing: .08em; flex: none; }
+  .verdict.fail  { background: var(--fail-soft);  border-color: var(--fail); }  .verdict.fail b  { color: var(--fail); }
+  .verdict.route { background: var(--route-soft); border-color: var(--route); } .verdict.route b { color: var(--route); }
+  .verdict.pass  { background: var(--pass-soft);  border-color: var(--pass); }  .verdict.pass b  { color: var(--pass); }
+  .mode.pass { border-color: var(--pass); border-width: 2px; }
+  .tag { font-size: .66rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--hair); border-radius: 999px; padding: 0 8px; margin-left: 6px; vertical-align: middle; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 10px; justify-content: center; margin-top: 34px; font-size: .84rem; }
+  .legend span { border-radius: 999px; padding: 4px 14px; }
+  .legend .f { background: var(--fail-soft); color: var(--fail); }
+  .legend .r { background: var(--route-soft); color: var(--route); }
+  .legend .p { background: var(--pass-soft); color: var(--pass); }
+
+  @media (max-width: 720px) {
+    h1 { font-size: 1.75rem; }
+    .modes, .modes.three { grid-template-columns: 1fr; }
+    .exits { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <div class="title">
+    <div class="kicker">Section 3 · f3_3 · e3_3.py</div>
+    <h1>Count invariant schematic</h1>
+    <p>Every row that goes in must come out exactly once: in good or in quarantine. If the numbers don't add up, a row vanished or was duplicated, and the batch must stop.</p>
+  </div>
+
+  <!-- SOURCE -->
+  <article class="node source">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg></span>
+        <div style="text-align:left">
+          <div class="kicker">Input · all strings (bronze shape)</div>
+          <h2><code>build_dummy_df</code>, 5 rows</h2>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>id</th><th>Age</th><th>RoomService</th><th>Why it's here</th></tr></thead>
+          <tbody>
+            <tr><td><code>id_1</code></td><td><code>"27"</code></td><td><code>"100"</code></td><td class="q">clean</td></tr>
+            <tr><td><code>id_2</code></td><td><code>"0"</code></td><td><code>None</code></td><td class="q">boundary + optional null</td></tr>
+            <tr><td><code>id_3</code></td><td><code>"-3"</code></td><td><code>"0"</code></td><td class="q">valid INT, invalid age</td></tr>
+            <tr><td><code>id_4</code></td><td><code>None</code></td><td><code>"5"</code></td><td class="q">required null</td></tr>
+            <tr><td><code>id_5</code></td><td><code>"abc"</code></td><td><code>"x"</code></td><td class="q">two type errors, must be one row</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <!-- STEP 1 -->
+  <article class="node gate wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M9 10h6M9 14h6"/></svg></span>
+        <div><div class="kicker">Step 1 · types · cast_columns</div><h2>Does every present value cast?</h2></div>
+      </div>
+      <p class="spec">Type error = <code>raw.isNotNull() &amp; raw.try_cast(type).isNull()</code>. Reasons joined with <code>concat_ws(";")</code>.</p>
+      <p class="learned"><b>Learned:</b> a raw NULL is <b>not</b> a type error. Whether a null is allowed is a per-column business rule, applied later. <code>concat_ws</code> skips NULLs, so <code>id_5</code> becomes one row with <code>type_error:Age;type_error:RoomService</code>, not two rows. Two rows would break the invariant from the other side (a duplicate).</p>
+    </div>
+    <div class="exits">
+      <div class="exit route"><b>FAILS</b><span>Quarantine with the original strings: <code>id_5</code></span></div>
+      <div class="exit pass"><b>CASTS</b><span>typed ↓</span></div>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <!-- STEP 2 -->
+  <article class="node gate wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M8.5 10.5h7M8.5 13.5h7"/></svg></span>
+        <div><div class="kicker">Step 2 · business rules · quarantine_rule</div><h2>Does the typed row pass each rule, in order?</h2></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Rule</th><th>Catches</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><code>required_null:Age</code> → <code>Age.isNotNull()</code></td><td class="q"><code>id_4</code>: Age is required because gold needs it</td></tr>
+            <tr><td>2</td><td><code>domain:Age&gt;=0</code> → <code>Age &gt;= 0</code></td><td class="q"><code>id_3</code>: <code>-3</code> is a valid INT but not a valid age</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="spec"><code>passed = F.coalesce(rule_check, F.lit(False))</code></p>
+      <p class="learned"><b>Learned:</b> <code>NULL &gt;= 0</code> is NULL, and <code>filter()</code> drops NULL on <b>both</b> sides, so <code>filter(c)</code> and <code>filter(~c)</code> together can lose a row. <code>coalesce(…, False)</code> turns "unknown" into "failed". <code>RoomService</code> is optional, so it has no null rule.</p>
+    </div>
+    <div class="exits">
+      <div class="exit route"><b>FAILS</b><span>Quarantine with the rule name: <code>id_4</code>, <code>id_3</code></span></div>
+      <div class="exit pass"><b>PASSES</b><span>good: <code>id_1</code>, <code>id_2</code></span></div>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <!-- GATE: invariant -->
+  <article class="node gate wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <div><div class="kicker">Gate · batch check · inside quarantine_rows</div><h2>Is <code>total = good + quarantined</code>?</h2></div>
+      </div>
+      <p class="spec">Logged on every run: <code>total(5) = good(2) + quarantined(3)</code></p>
+      <p class="learned"><b>Learned:</b> this is a <b>batch</b> check, like the bronze row count: a lost row can't be routed because nothing is left to route, so the only answer is to stop. The raise lives <b>inside</b> the function, not in <code>main</code>. A returned bool can be ignored by any caller (a test, the real pipeline, a junior's notebook). A raise can't.</p>
+    </div>
+    <div class="exits">
+      <div class="exit fail"><b>NO</b><span>Raise before anything uses or writes the outputs.</span></div>
+      <div class="exit pass"><b>YES</b><span>return <code>(good, quarantined)</code></span></div>
+    </div>
+  </article>
+
+  <!-- PROOF -->
+  <div class="section-title">
+    <div class="kicker">Proof · 2026-11-21 · three runs</div>
+    <h2>A check you have never seen fail proves nothing</h2>
+    <p>On the dummy data the invariant was always <code>True</code>. To trust the raise, it had to be broken on purpose, and the first attempt at breaking it couldn't fail.</p>
+  </div>
+
+  <div class="modes three">
+
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Run 1 <span class="tag">ran</span></div>
+        <h3>No <code>coalesce</code>, null rule first</h3>
+        <p class="call">rules: <code>required_null</code> → <code>domain</code></p>
+        <div class="tree">rule 1: isNotNull() → True/False
+  <span class="dup">id_4 quarantined here</span>
+rule 2: no nulls left to see
+<span class="ok">total(5) = good(2) + q(3)</span></div>
+      </div>
+      <div class="verdict route"><b>CAN'T FAIL</b><span><code>isNotNull()</code> never returns NULL, so removing the <code>coalesce</code> broke nothing. A green run here tested nothing.</span></div>
+    </article>
+
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Run 2 <span class="tag">ran</span></div>
+        <h3>No <code>coalesce</code>, domain rule first</h3>
+        <p class="call">rules: <code>domain</code> → <code>required_null</code></p>
+        <div class="tree">rule 1: NULL &gt;= 0 → NULL
+  filter(c)  drops id_4
+  filter(~c) drops id_4
+  <span class="gone">id_4</span>
+<span class="gone">total(5) = good(2) + q(2)</span></div>
+      </div>
+      <div class="verdict fail"><b>RAISED</b><span>Exit 1, before <code>main</code> used either DataFrame. Matched the prediction "<code>id_4</code> disappears".</span></div>
+    </article>
+
+    <article class="mode pass">
+      <div class="body">
+        <div class="kicker">Run 3 <span class="tag">ran</span></div>
+        <h3><code>coalesce</code> back, domain rule first</h3>
+        <p class="call">rules: <code>domain</code> → <code>required_null</code></p>
+        <div class="tree">rule 1: coalesce(NULL, False)
+  <span class="dup">id_4 → domain:Age&gt;=0</span>
+rule 2: never fires
+<span class="ok">total(5) = good(2) + q(3)</span></div>
+      </div>
+      <div class="verdict pass"><b>PASS</b><span>No row lost in any order. But <code>id_4</code> now carries the wrong reason.</span></div>
+    </article>
+
+  </div>
+
+  <!-- RULE ORDER -->
+  <article class="node wide" style="margin-top: 18px;">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg></span>
+        <div><div class="kicker">Decision · rule order</div><h2><code>required_null</code> first, then <code>domain</code></h2></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Safeguard</th><th>Protects against</th></tr></thead>
+          <tbody>
+            <tr><td><code>coalesce(…, False)</code></td><td class="q"><b class="x">Lost rows</b>, in any rule order, including a rule someone adds next month</td></tr>
+            <tr><td>Rule order</td><td class="q"><b class="r">Wrong reason codes</b>: the data owner triages a "negative age" that is really a missing one</td></tr>
+            <tr><td>Count invariant</td><td class="q"><b class="g">Everything the other two miss</b>: it can't say why, only that the batch is wrong</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="learned"><b>Learned:</b> "so the reason code matches the real defect." Each rule should have its own job. When an earlier rule takes every null, a later null rule is dead code that still looks like protection.</p>
+    </div>
+  </article>
+
+  <!-- GAPS -->
+  <article class="node next wide" style="margin-top: 18px;">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v5M12 16h.01" stroke-width="2.2"/></svg></span>
+        <div><div class="kicker">Still open</div><h2>Loose ends in e3_3.py</h2></div>
+      </div>
+      <p class="spec" style="color: var(--muted)">The file still has <code>domain</code> first: switch to the chosen order and add the one-line comment · <code>"inviariant error"</code> has a typo, no numbers, and no meaning for whoever reads it at 1 AM · <code>check</code> is still returned and unpacked, although the function now raises · three <code>count()</code> actions each rerun the plan · <code>quarantine_rows</code> routes, counts and prints in one function.</p>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <!-- NEXT -->
+  <article class="node next wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <div><div class="kicker">Not built yet</div><h2>Warn / Drop / Fail per defect type</h2></div>
+      </div>
+      <p class="spec" style="color: var(--muted)">Then the batch audit: quarantine rate against an agreed threshold (still open), key uniqueness, and row counts before publishing.</p>
+    </div>
+  </article>
+
+  <div class="legend">
+    <span class="f">Batch-level problem: stop</span>
+    <span class="r">Row-level problem: route</span>
+    <span class="p">Invariant holds: continue</span>
+  </div>
+
+</main>
+</body>
+</html>

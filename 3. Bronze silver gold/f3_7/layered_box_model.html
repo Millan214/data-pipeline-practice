@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layered Box Model Schematic</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --grid: rgba(60, 40, 10, .055); --panel: #ffffff; --ink: #18191b; --muted: #5c6168;
+    --wire: #8b8f95; --hair: #dedad0;
+    --bronze: #a55b1f; --bronze-soft: #f4e4d2;
+    --fail: #b3261e; --fail-soft: #fbe6e3;
+    --route: #8d5b00; --route-soft: #fdf0d5;
+    --pass: #1d7448; --pass-soft: #e3f3ea;
+    --ext: #3d5a80; --ext-soft: #e3ebf5;
+    --code: #f0ece3; --gap: 28px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101113; --grid: rgba(255, 255, 255, .035); --panel: #191a1d; --ink: #edece9; --muted: #a0a4aa;
+      --wire: #70747a; --hair: #2c2e32;
+      --bronze: #e6a068; --bronze-soft: #2d2117;
+      --fail: #ff8d83; --fail-soft: #321a18;
+      --route: #f1c46e; --route-soft: #2d2410;
+      --pass: #70d6a1; --pass-soft: #14291e;
+      --ext: #9dbbe0; --ext-soft: #18222f;
+      --code: #25272b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101113; --grid: rgba(255, 255, 255, .035); --panel: #191a1d; --ink: #edece9; --muted: #a0a4aa;
+    --wire: #70747a; --hair: #2c2e32;
+    --bronze: #e6a068; --bronze-soft: #2d2117;
+    --fail: #ff8d83; --fail-soft: #321a18;
+    --route: #f1c46e; --route-soft: #2d2410;
+    --pass: #70d6a1; --pass-soft: #14291e;
+    --ext: #9dbbe0; --ext-soft: #18222f;
+    --code: #25272b;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); background-color: var(--bg);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 44px 16px 64px; }
+  .mono, code, .kicker, .lane, .exit b, .chip, .tree, .verdict, th, .num {
+    font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  }
+  code { font-size: .86em; background: var(--code); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+  .title { text-align: center; margin-bottom: 30px; }
+  .title .kicker { color: var(--bronze); }
+  h1 { margin: 6px 0 8px; font-size: 2.2rem; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+  .title p { margin: 0 auto; max-width: 58ch; color: var(--muted); text-wrap: pretty; }
+  .kicker { font-size: .7rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+  .wire { width: 2px; height: 24px; margin: 0 auto; background: var(--wire); position: relative; flex: none; }
+  .wire.short { height: 12px; }
+  .wire.arrow::after {
+    content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    border: 6px solid transparent; border-top: 9px solid var(--wire); border-bottom: 0;
+  }
+  .lane {
+    display: table; margin: 0 auto; font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); background: var(--bg); border: 1px solid var(--wire); border-radius: 999px; padding: 2px 12px;
+  }
+
+  .node { background: var(--panel); border: 1.5px solid var(--hair); border-radius: 14px; overflow: hidden; }
+  .node .body { padding: 14px 16px; }
+  .head { display: flex; gap: 12px; align-items: center; }
+  .ico { width: 40px; height: 40px; flex: none; border-radius: 11px; display: grid; place-items: center;
+         background: var(--bronze-soft); color: var(--bronze); }
+  h2 { margin: 1px 0 0; font-size: 1.05rem; line-height: 1.25; }
+  .spec { margin: 10px 0 0; font-size: .86rem; }
+  .spec code { display: inline-block; margin: 2px 2px 2px 0; }
+  .learned { margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed var(--hair); font-size: .86rem; color: var(--muted); }
+  .learned b { color: var(--ink); font-weight: 650; }
+
+  .node.wide { max-width: 640px; margin: 0 auto; }
+  .node.next { border-style: dashed; border-color: var(--wire); background: transparent; }
+  .node.next .ico { background: transparent; border: 1.5px dashed var(--wire); color: var(--muted); }
+  .node.next h2 { color: var(--muted); }
+
+  /* the four boxes */
+  .node.box { border-width: 2px; }
+  .node.entity  { border-color: var(--pass); }   .node.entity .ico  { background: var(--pass);  color: var(--panel); }
+  .node.usecase { border-color: var(--bronze); } .node.usecase .ico { background: var(--bronze); color: var(--panel); }
+  .node.ctrl    { border-color: var(--route); }  .node.ctrl .ico    { background: var(--route-soft); color: var(--route); }
+  .node.ext     { border-color: var(--ext); border-style: dashed; } .node.ext .ico { background: var(--ext-soft); color: var(--ext); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { font-size: .74rem; border: 1px solid var(--hair); border-radius: 999px; padding: 1px 10px; background: var(--panel); }
+  .entity .chip  { border-color: var(--pass);   color: var(--pass); }
+  .usecase .chip { border-color: var(--bronze); color: var(--bronze); }
+  .ctrl .chip    { border-color: var(--route);  color: var(--route); }
+  .ext .chip     { border-color: var(--ext);    color: var(--ext); }
+
+  .exits { display: grid; grid-template-columns: 1fr 1fr; border-top: 2px solid var(--hair); }
+  .exit { padding: 10px 14px; font-size: .84rem; display: flex; gap: 8px; align-items: baseline; }
+  .exit b { font-size: .72rem; letter-spacing: .08em; flex: none; }
+  .exit.knows { background: var(--pass-soft); }  .exit.knows b { color: var(--pass); }
+  .exit.never { background: var(--fail-soft); }  .exit.never b { color: var(--fail); }
+
+  .tbl-wrap { overflow-x: auto; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  th { text-align: left; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1.5px solid var(--hair); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.q { color: var(--muted); }
+  .g { color: var(--pass); } .r { color: var(--route); } .x { color: var(--fail); } .b { color: var(--bronze); } .e { color: var(--ext); }
+  .strike { text-decoration: line-through; color: var(--fail); }
+
+  .section-title { text-align: center; margin: 40px 0 6px; }
+  .section-title h2 { font-size: 1.35rem; }
+  .section-title p { margin: 4px auto 0; max-width: 60ch; color: var(--muted); font-size: .9rem; text-wrap: pretty; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+  .modes.three { grid-template-columns: repeat(3, 1fr); }
+  .mode { background: var(--panel); border: 1.5px solid var(--hair); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .mode .body { padding: 14px 16px; flex: 1; }
+  .mode h3 { margin: 4px 0 0; font-size: .98rem; }
+  .mode .call { margin: 8px 0 0; font-size: .8rem; }
+  .tree { margin: 10px 0 0; padding: 10px 12px; background: var(--code); border-radius: 8px; font-size: .76rem; line-height: 1.6; white-space: pre; overflow-x: auto; }
+  .tree .bad  { color: var(--fail); }
+  .tree .dup  { color: var(--route); }
+  .tree .ok   { color: var(--pass); }
+  .verdict { padding: 9px 14px; font-size: .78rem; display: flex; gap: 8px; align-items: baseline; border-top: 2px solid; }
+  .verdict b { font-size: .7rem; letter-spacing: .08em; flex: none; }
+  .verdict.fail  { background: var(--fail-soft);  border-color: var(--fail); }  .verdict.fail b  { color: var(--fail); }
+  .verdict.route { background: var(--route-soft); border-color: var(--route); } .verdict.route b { color: var(--route); }
+  .verdict.pass  { background: var(--pass-soft);  border-color: var(--pass); }  .verdict.pass b  { color: var(--pass); }
+  .verdict.ext   { background: var(--ext-soft);   border-color: var(--ext); }   .verdict.ext b   { color: var(--ext); }
+  .tag { font-size: .66rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--hair); border-radius: 999px; padding: 0 8px; margin-left: 6px; vertical-align: middle; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 10px; justify-content: center; margin-top: 34px; font-size: .84rem; }
+  .legend span { border-radius: 999px; padding: 4px 14px; }
+  .legend .le { background: var(--pass-soft); color: var(--pass); }
+  .legend .lu { background: var(--bronze-soft); color: var(--bronze); }
+  .legend .lc { background: var(--route-soft); color: var(--route); }
+  .legend .lx { background: var(--ext-soft); color: var(--ext); }
+
+  @media (max-width: 720px) {
+    h1 { font-size: 1.75rem; }
+    .modes, .modes.three { grid-template-columns: 1fr; }
+    .exits { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <div class="title">
+    <div class="kicker">Section 3 · f3_7 · src/entities/</div>
+    <h1>Layered Box Model schematic</h1>
+    <p>Keep the logic apart from the storage. Agreed numbers live in one place, logic doesn't know where data lives, and only thin adapters talk to the outside world. When the storage changes, you rewrite the adapters and nothing else.</p>
+  </div>
+
+  <!-- THE SORTING TEST -->
+  <div class="section-title">
+    <div class="kicker">The sorting test · clean-code standards §1 (not covered in the playbook)</div>
+    <h2>Move the storage. What happens to each function?</h2>
+    <p>Silver stops being Parquet under <code>/workspace/data</code> and becomes a Delta table in Azure storage. Three possible outcomes, three boxes.</p>
+  </div>
+
+  <div class="modes three">
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Outcome 1</div>
+        <h3>You rewrite it</h3>
+        <div class="tree">read_partition
+save_partition
+read_csv
+  → new paths, format,
+    Delta options</div>
+      </div>
+      <div class="verdict route"><b>CONTROLLER</b><span>An adapter between your logic and the outside world.</span></div>
+    </article>
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Outcome 2</div>
+        <h3>It stays exactly the same</h3>
+        <div class="tree">split_duplicates
+audit_batch
+audit_rules
+row_reasons
+  → <span class="ok">no change</span></div>
+      </div>
+      <div class="verdict pass"><b>USE CASE / ENTITY</b><span>Logic and agreed rules. They never knew where the data lived.</span></div>
+    </article>
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Outcome 3</div>
+        <h3>It changes with no code of yours</h3>
+        <div class="tree">Parquet on local disk
+  → Delta in ADLS
+
+you write nothing:
+it's the world outside</div>
+      </div>
+      <div class="verdict ext"><b>EXTERNAL INTERFACE</b><span>The storage itself. Spark is the tool that reaches it.</span></div>
+    </article>
+  </div>
+
+  <article class="node wide" style="margin-top: 18px;">
+    <div class="body">
+      <p class="learned" style="margin-top:0; padding-top:0; border-top:0"><b>Learned:</b> the first split was right without hints: <b>pure vs I/O</b> is the main cut. A test of <code>split_duplicates</code> needs a Spark session because it takes a DataFrame; a test of <code>audit_batch</code> needs only ints. That separates <b>use cases</b> (they know Spark, but not storage) from <b>entities</b> (they don't know Spark at all).</p>
+    </div>
+  </article>
+
+  <!-- THE FOUR BOXES -->
+  <div class="section-title">
+    <div class="kicker">The four boxes · from the inside out</div>
+    <h2>Who may know about whom</h2>
+    <p>Each box may import from the boxes above it, never from the ones below. The arrows show the direction of knowledge.</p>
+  </div>
+
+  <article class="node box entity wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
+        <div><div class="kicker">Box 1 · entities · <code>src/entities/</code></div><h2>Names, agreed numbers, reason codes</h2></div>
+      </div>
+      <div class="chips">
+        <span class="chip">audit_rules.py · thresholds + batch codes</span>
+        <span class="chip">row_reasons.py · row codes</span>
+        <span class="chip">plain Python · frozen dataclasses</span>
+      </div>
+      <p class="learned"><b>Learned:</b> an agreed number is defined once and imported everywhere else. When a data owner signs off on 2% instead of 1%, that's one edit, not a search through the repo.</p>
+    </div>
+    <div class="exits">
+      <div class="exit knows"><b>KNOWS</b><span>nothing outside itself</span></div>
+      <div class="exit never"><b>NEVER</b><span><code>pyspark</code>, paths, sessions</span></div>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <article class="node box usecase wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h4l3-6 3 12 3-6h3"/></svg></span>
+        <div><div class="kicker">Box 2 · use cases · pure transformations</div><h2>DataFrame (or counts) in, result out</h2></div>
+      </div>
+      <div class="chips">
+        <span class="chip">split_duplicates(df, id_cols)</span>
+        <span class="chip">audit_batch(counts…) → [codes]</span>
+      </div>
+      <p class="learned"><b>Learned:</b> <code>audit_batch</code> is the most portable code in the repo: plain ints, so it runs unchanged in pandas, PySpark or a Databricks job. A function that <b>decides</b> (a gate) is still a use case. Deciding is logic, not I/O.</p>
+    </div>
+    <div class="exits">
+      <div class="exit knows"><b>KNOWS</b><span>entities, Spark DataFrames</span></div>
+      <div class="exit never"><b>NEVER</b><span>where the data lives</span></div>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <article class="node box ctrl wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z"/><path d="M3 10h4M3 14h4M17 10h4M17 14h4"/></svg></span>
+        <div><div class="kicker">Box 3 · controllers · adapters</div><h2>Read and write, nothing else</h2></div>
+      </div>
+      <div class="chips">
+        <span class="chip">read_csv</span>
+        <span class="chip">read_partition</span>
+        <span class="chip">save_partition</span>
+        <span class="chip">path_exists</span>
+      </div>
+      <p class="learned"><b>Learned:</b> keep them thin. If a controller also routes rows or computes a rate, that logic gets rewritten every time the storage moves, and it can only be tested against real files.</p>
+    </div>
+    <div class="exits">
+      <div class="exit knows"><b>KNOWS</b><span>paths, formats, partition keys</span></div>
+      <div class="exit never"><b>NEVER</b><span>business rules</span></div>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <article class="node box ext wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg></span>
+        <div><div class="kicker">Box 4 · external interfaces · not your code</div><h2>The storage itself</h2></div>
+      </div>
+      <div class="chips">
+        <span class="chip">today: Parquet under /workspace/data</span>
+        <span class="chip">Track 2: Delta in ADLS · APIs · the provider's CSV</span>
+      </div>
+      <p class="learned"><b>Learned:</b> "<code>save_partition</code> talks to Spark" was half the answer. Spark is the tool; the external interface is what sits at the <b>other end</b> of the I/O.</p>
+    </div>
+  </article>
+
+  <!-- PLACEMENT -->
+  <div class="section-title">
+    <div class="kicker">Placement check · 2026-11-22</div>
+    <h2>First answer vs final answer</h2>
+    <p>Two of four were right first time. The storage-move scenario fixed the other two.</p>
+  </div>
+
+  <article class="node wide">
+    <div class="body">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Function</th><th>First answer</th><th>Final</th><th>The thing that decides it</th></tr></thead>
+          <tbody>
+            <tr><td><code>split_duplicates</code></td><td class="q">use case</td><td><b class="b">use case</b></td><td class="q">Takes a DataFrame, returns DataFrames. Needs Spark, not storage.</td></tr>
+            <tr><td><code>audit_batch</code></td><td class="q"><span class="strike">controller</span></td><td><b class="b">use case</b></td><td class="q">Ints in, codes out. Stays the same when the storage moves.</td></tr>
+            <tr><td><code>read_partition</code> · <code>save_partition</code></td><td class="q"><span class="strike">external interface</span></td><td><b class="r">controller</b></td><td class="q">You rewrite them when the storage moves.</td></tr>
+            <tr><td><code>audit_rules</code> · <code>row_reasons</code></td><td class="q">entities</td><td><b class="g">entities</b></td><td class="q">No Spark import. Agreed values only.</td></tr>
+            <tr><td>Parquet / Delta storage</td><td class="q"><span class="strike">"Spark"</span></td><td><b class="e">external interface</b></td><td class="q">Changes with no code of yours.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </article>
+
+  <!-- BUGS -->
+  <div class="section-title">
+    <div class="kicker">Found while building the entities</div>
+    <h2>Why entities exist</h2>
+    <p>Both bugs pass every test and read fine line by line. They only show up when you look at two files at once.</p>
+  </div>
+
+  <div class="modes">
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Bug 1 <span class="tag">found in repo</span></div>
+        <h3>One agreed number, two definitions</h3>
+        <p class="call"><code>e3_6.py</code> <code>DUPLICATE_THRESHOLD = 1</code><br><code>duplicates.py</code> <code>DUP_RATE_THRESHOLD = 1</code></p>
+        <div class="tree">owner signs off: 1% → 2%
+edit e3_6 only
+
+file with 1.5% duplicates
+audit_batch      → <span class="ok">pass</span>
+halt_if_dup_rate → <span class="bad">raise "1%"</span></div>
+      </div>
+      <div class="verdict fail"><b>DISAGREE</b><span>Two gates, one rule, two answers. Fix: one constant in <code>src/entities/</code>.</span></div>
+    </article>
+    <article class="mode">
+      <div class="body">
+        <div class="kicker">Bug 2 <span class="tag">found in review</span></div>
+        <h3>A batch code on a single row</h3>
+        <p class="call"><code>F.lit(audit_rules.quarantine.reason_code)</code></p>
+        <div class="tree">2 duplicate rows / 4,277
+quarantine_reason =
+  <span class="bad">QUARANTINE_PERCENTAGE_
+  OVER_TOTAL_EXCEEDS_…</span>
+real batch rate: <span class="ok">0.05%</span></div>
+      </div>
+      <div class="verdict fail"><b>MISLABELLED</b><span>False for the row and for the batch. Fix: <code>row_reasons.py</code>, separate from <code>audit_rules.py</code>.</span></div>
+    </article>
+  </div>
+
+  <article class="node wide" style="margin-top: 18px;">
+    <div class="body">
+      <p class="learned" style="margin-top:0; padding-top:0; border-top:0"><b>Learned:</b> the two kinds of codes answer different questions. A <b>row code</b> says what's wrong with <i>this row</i>, and goes in the quarantine table, one per row. A <b>batch code</b> says why <i>this batch</i> was not published, and goes in the exception or alert, one per run. With one file per concern, a routing step imports <code>row_reasons</code> and never sees a batch code. A third case of the same bug: <code>audit_batch</code> still returned hardcoded strings after the entity existed. Now the tests compare against <code>audit_rules.&lt;rule&gt;.reason_code</code>, so they can't drift apart.</p>
+    </div>
+  </article>
+
+  <!-- DECISIONS -->
+  <article class="node wide" style="margin-top: 18px;">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span>
+        <div><div class="kicker">Decisions · 2026-11-22</div><h2>Layout, files, code style</h2></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+          <tbody>
+            <tr><td>Where do entities live?</td><td class="q"><code>src/entities/</code>, the first piece of the Track 1 layout. Section 3 exercises import from there. Use cases and controllers are still open.</td></tr>
+            <tr><td>Row vs batch codes?</td><td class="q">Two files, one per concern: <code>row_reasons.py</code> and <code>audit_rules.py</code>.</td></tr>
+            <tr><td>Code style?</td><td class="q"><b>UPPER_SNAKE_CASE</b>. <code>duplicate_key</code> became <code>ROW_IS_DUPLICATED</code>. <b>Reason for the casing not stated yet.</b></td></tr>
+            <tr><td>Can a code be renamed?</td><td class="q">Only on purpose: <b>codes are a contract</b>. A saved filter on the old code doesn't error. It returns 0 rows, and the dashboard reads that as "no duplicates". Accepted here because nothing consumes the repo yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </article>
+
+  <!-- GAPS -->
+  <article class="node next wide" style="margin-top: 18px;">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v5M12 16h.01" stroke-width="2.2"/></svg></span>
+        <div><div class="kicker">Still open</div><h2>Loose ends in audit_rules.py</h2></div>
+      </div>
+      <p class="spec" style="color: var(--muted)"><code>threshold_pct</code> doesn't say <b>% of what</b>: quarantine and duplicates use the current batch's total, the row-count rule uses the last published batch · the empty-baseline code is three levels deep (<code>prev_deviation.other.prev_count_cant_be_0</code>), and its name describes the guard, not the defect · the quarantine 5% and row-count 3% thresholds are still open decisions but look final in the file, with no owner or date · use cases and controllers are not in <code>src/</code> yet · e3_3 builds codes such as <code>type_error:Age</code> dynamically. Do they belong in <code>row_reasons</code>?</p>
+    </div>
+  </article>
+
+  <div class="wire arrow"></div>
+
+  <!-- NEXT -->
+  <article class="node next wide">
+    <div class="body">
+      <div class="head">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <div><div class="kicker">Homework, then the last item of Section 3</div><h2>Make every rule state its denominator</h2></div>
+      </div>
+      <p class="spec" style="color: var(--muted)">Add to <code>AuditRule</code> whatever makes "% of what" impossible to miss, then flatten the empty-baseline code. Next: select-as-contract, the three-expression rule, and <code>F.col</code> over attribute access.</p>
+    </div>
+  </article>
+
+  <div class="legend">
+    <span class="le">Entities: no Spark</span>
+    <span class="lu">Use cases: logic</span>
+    <span class="lc">Controllers: you rewrite them</span>
+    <span class="lx">External: not your code</span>
+  </div>
+
+</main>
+</body>
+</html>
